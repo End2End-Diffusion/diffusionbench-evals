@@ -22,7 +22,7 @@ from PIL import Image
 UPSTREAM_REPO = "GenOlympiad/GenOlympiad"
 UPSTREAM_COMMIT = "34c18e8d01ca612a0d5eff8deabb1c45b8c21ae4"
 TREE_SHA256 = "15e9316821a75b658450d59137e83fe8eab0874215b86dd45e1b276be38e1fb4"  # data/tasks.json at the commit
-JUDGE_MODEL = "gemini-2.5-flash"  # the leaderboard judge
+JUDGE_MODEL = os.environ.get("GENOLYMPIAD_JUDGE_MODEL", "gemini-2.5-flash")  # default: the leaderboard judge
 
 
 def fetch_upstream(cache_dir: Optional[str] = None) -> Path:
