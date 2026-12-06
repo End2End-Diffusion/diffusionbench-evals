@@ -34,12 +34,17 @@ def fetch_upstream(cache_dir: Optional[str] = None) -> Path:
             data = r.read()
         root.mkdir(parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(dir=root))
-        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-            tar.extractall(tmp, filter="data")
-        (top,) = tmp.iterdir()  # GenOlympiad-<commit>/
-        if not dest.exists():  # another process may have finished first
-            top.rename(dest)
-        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                tar.extractall(tmp, filter="data")
+            (top,) = tmp.iterdir()  # GenOlympiad-<commit>/
+            try:
+                top.rename(dest)
+            except OSError:  # another process finished first
+                if not dest.exists():
+                    raise
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
     tree = json.loads((dest / "data" / "tasks.json").read_text(encoding="utf-8"))["tree_sha256"]
     if tree != TREE_SHA256:
         raise RuntimeError(f"GenOlympiad task tree in {dest} is {tree}, expected {TREE_SHA256}")
@@ -48,14 +53,21 @@ def fetch_upstream(cache_dir: Optional[str] = None) -> Path:
 
 def _import_harness(upstream: Path) -> None:
     """Import upstream's ``genolympiad`` package from its folder, leaving sys.path untouched."""
-    if "genolympiad" in sys.modules:
+    pkg = (upstream / "genolympiad").resolve()
+    loaded = sys.modules.get("genolympiad")
+    if loaded is not None:
+        if Path(loaded.__file__).resolve().parent != pkg:
+            raise ImportError(f"another 'genolympiad' is already imported from {loaded.__file__}, expected {pkg}")
         return
-    pkg = upstream / "genolympiad"
     spec = importlib.util.spec_from_file_location("genolympiad", pkg / "__init__.py",
                                                   submodule_search_locations=[str(pkg)])
     module = importlib.util.module_from_spec(spec)
     sys.modules["genolympiad"] = module
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop("genolympiad", None)
+        raise
 
 
 class GenOlympiadEvaluator:
