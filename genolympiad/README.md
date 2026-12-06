@@ -34,7 +34,7 @@ requires-dist = ["pyclipper>=1.2.0", "opencv-python>=4.5.1.48", "numpy<3.0.0,>=1
 ## Quick start
 
 ```python
-from genolympiad_evaluator import GenOlympiadEvaluator   # needs GEMINI_API_KEY
+from genolympiad_evaluator import GenOlympiadEvaluator   # needs GEMINI_API_KEY; judge: $GENOLYMPIAD_JUDGE_MODEL (default gemini-2.5-flash)
 
 ev = GenOlympiadEvaluator("results/genolympiad", workers=16)
 r = ev.evaluate("images/", "my-model-step50000",
