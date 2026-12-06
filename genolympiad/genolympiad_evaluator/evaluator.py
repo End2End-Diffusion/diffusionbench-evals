@@ -101,8 +101,8 @@ class GenOlympiadEvaluator:
         if not self.key:
             raise RuntimeError("Set GEMINI_API_KEY: the GenOlympiad judge is Gemini.")
         _import_harness(fetch_upstream())
-        from genolympiad import images, judge_vlm, pipeline, report, tasks
-        self.images, self.judge_vlm, self.pipeline, self.report, self.tasks = images, judge_vlm, pipeline, report, tasks
+        from genolympiad import images, pipeline, report, tasks
+        self.images, self.pipeline, self.report, self.tasks = images, pipeline, report, tasks
         ok, problems, _ = tasks.verify()
         if not ok:
             raise RuntimeError("GenOlympiad task files do not match data/tasks.json: " + "; ".join(problems[:5]))
@@ -130,7 +130,6 @@ class GenOlympiadEvaluator:
         ``not_generated``: file of task ids whose prompt the model could not take whole.
         Returns upstream's summary (strict/relaxed overall and per axis, counts, withheld_rate in %)
         plus ``provenance``."""
-        entries = self.entries
         listed = frozenset(self.images.load_id_list(not_generated)) if not_generated else frozenset()
         limits = self.images.Limits(not_generated_ids=listed)
         run_dir = os.path.join(self.results_dir, run_name)
@@ -142,11 +141,11 @@ class GenOlympiadEvaluator:
             with open(os.path.join(run_dir, "run.log"), "a", encoding="utf-8") as fh:
                 fh.write(message + "\n")
 
-        ledger = self.images.import_folder(image_dir, entries, run_dir, limits=limits, log=log)
-        judged = self.pipeline.judge_all(entries, run_dir, judge="gemini", judge_model=self.judge_model,
+        ledger = self.images.import_folder(image_dir, self.entries, run_dir, limits=limits, log=log)
+        judged = self.pipeline.judge_all(self.entries, run_dir, judge="gemini", judge_model=self.judge_model,
                                          cache_dir=os.path.join(self.results_dir, ".cache"), key=self.key,
                                          workers=self.workers, log=log)
-        summary = self.report.aggregate(entries, self.pipeline.merge(entries, run_dir),
+        summary = self.report.aggregate(self.entries, self.pipeline.merge(self.entries, run_dir),
                                         axis_names=self.tasks.axis_names())
         ledger.pop("made_in_this_run", 0)
         spend = {"images_made": 0, "paid_vlm_reads": judged["paid_vlm_reads"],
