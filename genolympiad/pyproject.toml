@@ -1,0 +1,27 @@
+[project]
+name = "genolympiad_evaluator"
+version = "0.1.0"
+description = "GenOlympiad evaluator: the official harness (Gemini 2.5 Flash judge) at a pinned commit, per folder or per batch"
+license = "MIT"
+requires-python = ">=3.10"
+# Upstream's requirements.txt; score-affecting readers pinned exactly. rapidocr-onnxruntime declares
+# python<3.13 but runs on 3.13 (see README for the one-line uv override).
+dependencies = [
+  "astral==3.2",
+  "img2table==2.0.0",
+  "numpy>=2.2",
+  "opencv-python>=4.13",
+  "pillow>=12.2",
+  "rapidocr-onnxruntime==1.4.4",
+  "requests>=2.32",
+  "scikit-image>=0.25",
+  "scipy>=1.15",
+  "tqdm>=4.67",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["genolympiad_evaluator"]
